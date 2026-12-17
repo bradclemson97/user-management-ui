@@ -4,13 +4,17 @@ A server-side rendered web application for managing users. Built with Node.js, E
 
 ## Prerequisites
 
-- Node.js 18+
+- Node.js 24 LTS (`engines` in `package.json` requires Node 24 or later)
 - A running Keycloak instance with the `system` realm configured (see [Keycloak Setup](#keycloak-setup))
 - A running [User Management Service](https://github.com/bradclemson97/user-management-service) instance
 
 ## Configuration
 
-Create a `.env` file in the project root (copy from `.env.example` if present):
+Create a `.env` file in the project root from the example, then set at least `SESSION_SECRET` and `KEYCLOAK_CLIENT_SECRET`:
+
+```bash
+cp .env.example .env
+```
 
 | Variable | Default | Description |
 |---|---|---|
@@ -46,6 +50,12 @@ npm start
 
 The UI will be available at `http://localhost:3000`.
 
+Keycloak must be reachable at `KEYCLOAK_BASE_URL` when the server starts, because it loads the OIDC configuration at startup. If it exits with `ECONNREFUSED ... 9000`, start the local stack (`docker compose up -d` in `user-management-infra`) and wait for Keycloak to report healthy.
+
+**Tests:** `npm test`
+
+**Docker image:** `docker build -t user-management-ui .` The image runs as the non-root `node` user and contains only production dependencies.
+
 ## Routes
 
 | Path | Description | Auth required |
@@ -69,10 +79,10 @@ The UI will be available at `http://localhost:3000`.
 
 The `user-management-ui` OIDC client must be registered in Keycloak before the application can authenticate users, and a protocol mapper must be in place to include `systemUserId` as a JWT claim.
 
-Full setup instructions are in the User Management Service README:
+For local development, `user-management-infra/scripts/setup-local-keycloak.sh` creates the client and mapper and prints the client secret to put in `.env`. Step-by-step instructions are in the User Management Service README:
 
-- **Section 9.3** — Register the `user-management-ui` client (redirect URIs, client secret)
-- **Section 9.4** — Add the `systemUserId` protocol mapper to the client
+- **Section 9.4**: register the `user-management-ui` client (redirect URIs, client secret)
+- **Section 9.5**: add the `systemUserId` protocol mapper to the client
 
 Without the protocol mapper, authenticated users will receive a 401 from ACM because the `systemUserId` claim will be absent from the JWT.
 
@@ -80,6 +90,7 @@ Without the protocol mapper, authenticated users will receive a 401 from ACM bec
 
 | Concern | Library |
 |---|---|
+| Runtime | Node.js 24 |
 | HTTP server | Express 4 |
 | OIDC / OAuth2 | openid-client 5 |
 | Session | express-session |
